@@ -31,15 +31,65 @@
 
 <a href="https://www.youtube.com/@TradeTimeWithPranjal" target="_blank"   style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;font-family: 'Segoe UI', Arial, sans-serif;color:#ffffff;text-decoration:none;border-radius:50px;background: linear-gradient(135deg, #6a11cb, #2575fc);box-shadow: 0 8px 20px rgba(37,117,252,0.4);transition: all 0.3s ease;">🚀 Live Trade Link</a>
     
-    <div class="parent">
-        <div class="child">
-            <iframe width="903" height="686" src="https://www.youtube.com/embed/-ps7V40GrA4" title="🔴 LIVE Gold Trading (XAUUSD) 1-Minute | Million Moves Algo V5" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-            
-        </div>
-        <div class="child">
-            <iframe width="903" height="686" src="https://www.youtube.com/embed/Kslc-7dJIgQ" title="Gold Live Trading | XAUUSD &amp; XAGUSD Signals 24/7 | 5-Min AI Chart" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        </div>
-    </div>
+
+<style>
+/* Trades Log */
+#trades-log { max-width: 1500px; margin: 38px auto; padding: 24px; font-family: "Segoe UI", Arial, sans-serif; color: #e8eef8; background: #101827; border: 1px solid #26364d; border-radius: 18px; box-shadow: 0 12px 35px rgba(0,0,0,.22); }
+#trades-log h2 { margin: 0 0 7px; text-align: left; font-size: 27px; color: #fff; }
+#trades-log .trades-subtitle { margin: 0 0 20px; color: #9fb0c8; font-size: 13px; }
+.trades-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.trades-toolbar button, .trade-action { border:0; border-radius:9px; padding:10px 15px; cursor:pointer; font-weight:700; color:#fff; background:#2563eb; }
+.trades-toolbar button:hover, .trade-action:hover { filter:brightness(1.12); }
+#downloadTrades { background:#0f9d70; }
+.trades-table-wrap { overflow-x:auto; border:1px solid #2b3b52; border-radius:12px; }
+#tradesTable { width:100%; min-width:950px; border-collapse:collapse; background:#152235; }
+#tradesTable th { background:#20324b; color:#dce8f8; font-size:13px; text-align:left; padding:13px 11px; white-space:nowrap; }
+#tradesTable td { padding:10px; border-top:1px solid #2b3b52; vertical-align:middle; }
+#tradesTable input, #tradesTable select { box-sizing:border-box; width:100%; min-width:105px; padding:10px 9px; border:1px solid #40536e; border-radius:7px; color:#f3f7ff; background:#0e1929; font:inherit; }
+#tradesTable input:focus, #tradesTable select:focus { outline:2px solid #3b82f6; border-color:#3b82f6; }
+#tradesTable input[type="datetime-local"] { min-width:205px; }
+#tradesTable .buy { color:#4ade80; font-weight:800; }
+#tradesTable .sell { color:#fb7185; font-weight:800; }
+#tradesTable .saved-row { background:#111e30; }
+#tradesTable .saved-row:nth-child(even) { background:#17263a; }
+#tradesTable .save-btn { background:#2563eb; }
+#tradesTable .edit-btn { background:#b7791f; }
+#tradesTable .delete-btn { background:#b42336; margin-left:5px; }
+#trades-log .trades-note { margin:13px 0 0; color:#9fb0c8; font-size:12px; line-height:1.5; }
+#trades-log .empty-state { padding:20px; text-align:center; color:#91a2ba; }
+@media(max-width:650px) { #trades-log { margin:20px 8px; padding:15px; } #trades-log h2 { font-size:23px; } }
+</style>
+
+<section id="trades-log">
+  <h2>📒 Trades Log</h2>
+  <p class="trades-subtitle">Record and manage your BUY / SELL trades. Time is displayed and stored in Bangladesh time (Asia/Dhaka, UTC+6).</p>
+  <div class="trades-toolbar">
+    <span id="tradeCount" aria-live="polite">0 saved trades</span>
+    <button type="button" id="downloadTrades">⬇ Download Trades (.txt)</button>
+  </div>
+  <div class="trades-table-wrap">
+    <table id="tradesTable">
+      <thead>
+        <tr>
+          <th>Date &amp; Time (BDT)</th><th>Direction</th><th>Lot</th><th>Entry Price</th>
+          <th>Profit Amount</th><th>Loss Amount</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="tradesBody">
+        <tr id="newTradeRow">
+          <td><input id="tradeDate" type="datetime-local" aria-label="Trade date and time in Bangladesh time"></td>
+          <td><select id="tradeDirection" aria-label="Direction"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></td>
+          <td><select id="tradeLot" aria-label="Lot size"><option value="0.01">0.01</option><option value="0.02">0.02</option><option value="0.03">0.03</option></select></td>
+          <td><input id="tradeEntry" type="number" step="any" min="0" placeholder="Entry price"></td>
+          <td><input id="tradeProfit" type="number" step="any" min="0" placeholder="Profit"></td>
+          <td><input id="tradeLoss" type="number" step="any" min="0" placeholder="Loss"></td>
+          <td><button type="button" class="trade-action save-btn" id="saveTrade">Save</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="trades-note">Saved entries remain in this browser on this device. Use “Download Trades” to export all entries to a plain-text file for backup. Browser security does not allow a webpage to silently append to an arbitrary text file on your computer.</p>
+</section>
 
     
     <div class="parent">
@@ -51,7 +101,18 @@
 
         </div>
     </div>
-    
+
+    <div class="parent">
+        <div class="child">
+            <iframe width="903" height="686" src="https://www.youtube.com/embed/FhqFICI80As" title="🔴Live GOLD-XAUUSD 30-Minute Live Signals-Trading Signals-Scalping Strategy-Diamond Algo-" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            <!--<iframe width="903" height="686" src="https://www.youtube.com/embed/TA3hk5yLkC8" title="🔴 LIVE Gold (XAUUSD) Analysis | 5m &amp; 15m Real-Time Trading Signals" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>-->
+        </div>
+        <div class="child">
+            <iframe width="903" height="686" src="https://www.youtube.com/embed/EQN3xn470dk" title="🔴Live GOLD-XAUUSD 5-Minute Live Signals-Trading Signals-Scalping Strategy-Diamond Algo-" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            <!--<iframe width="903" height="686" src="https://www.youtube.com/embed/u1bdhgj9WQM" title="XAUUSD Live Gold Trading 24/7" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>-->
+
+        </div>
+    </div>
 
     <div class="parent">
         <div class="child">
@@ -64,7 +125,15 @@
     </div>
 
 
-
+    <div class="parent">
+        <div class="child">
+            <iframe width="903" height="686" src="https://www.youtube.com/embed/-ps7V40GrA4" title="🔴 LIVE Gold Trading (XAUUSD) 1-Minute | Million Moves Algo V5" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            
+        </div>
+        <div class="child">
+            <iframe width="903" height="686" src="https://www.youtube.com/embed/Kslc-7dJIgQ" title="Gold Live Trading | XAUUSD &amp; XAGUSD Signals 24/7 | 5-Min AI Chart" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+    </div>
     
 
 
@@ -370,64 +439,6 @@ Part - 3
 
 
 
-<style>
-/* Trades Log */
-#trades-log { max-width: 1500px; margin: 38px auto; padding: 24px; font-family: "Segoe UI", Arial, sans-serif; color: #e8eef8; background: #101827; border: 1px solid #26364d; border-radius: 18px; box-shadow: 0 12px 35px rgba(0,0,0,.22); }
-#trades-log h2 { margin: 0 0 7px; text-align: left; font-size: 27px; color: #fff; }
-#trades-log .trades-subtitle { margin: 0 0 20px; color: #9fb0c8; font-size: 13px; }
-.trades-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
-.trades-toolbar button, .trade-action { border:0; border-radius:9px; padding:10px 15px; cursor:pointer; font-weight:700; color:#fff; background:#2563eb; }
-.trades-toolbar button:hover, .trade-action:hover { filter:brightness(1.12); }
-#downloadTrades { background:#0f9d70; }
-.trades-table-wrap { overflow-x:auto; border:1px solid #2b3b52; border-radius:12px; }
-#tradesTable { width:100%; min-width:950px; border-collapse:collapse; background:#152235; }
-#tradesTable th { background:#20324b; color:#dce8f8; font-size:13px; text-align:left; padding:13px 11px; white-space:nowrap; }
-#tradesTable td { padding:10px; border-top:1px solid #2b3b52; vertical-align:middle; }
-#tradesTable input, #tradesTable select { box-sizing:border-box; width:100%; min-width:105px; padding:10px 9px; border:1px solid #40536e; border-radius:7px; color:#f3f7ff; background:#0e1929; font:inherit; }
-#tradesTable input:focus, #tradesTable select:focus { outline:2px solid #3b82f6; border-color:#3b82f6; }
-#tradesTable input[type="datetime-local"] { min-width:205px; }
-#tradesTable .buy { color:#4ade80; font-weight:800; }
-#tradesTable .sell { color:#fb7185; font-weight:800; }
-#tradesTable .saved-row { background:#111e30; }
-#tradesTable .saved-row:nth-child(even) { background:#17263a; }
-#tradesTable .save-btn { background:#2563eb; }
-#tradesTable .edit-btn { background:#b7791f; }
-#tradesTable .delete-btn { background:#b42336; margin-left:5px; }
-#trades-log .trades-note { margin:13px 0 0; color:#9fb0c8; font-size:12px; line-height:1.5; }
-#trades-log .empty-state { padding:20px; text-align:center; color:#91a2ba; }
-@media(max-width:650px) { #trades-log { margin:20px 8px; padding:15px; } #trades-log h2 { font-size:23px; } }
-</style>
-
-<section id="trades-log">
-  <h2>📒 Trades Log</h2>
-  <p class="trades-subtitle">Record and manage your BUY / SELL trades. Time is displayed and stored in Bangladesh time (Asia/Dhaka, UTC+6).</p>
-  <div class="trades-toolbar">
-    <span id="tradeCount" aria-live="polite">0 saved trades</span>
-    <button type="button" id="downloadTrades">⬇ Download Trades (.txt)</button>
-  </div>
-  <div class="trades-table-wrap">
-    <table id="tradesTable">
-      <thead>
-        <tr>
-          <th>Date &amp; Time (BDT)</th><th>Direction</th><th>Lot</th><th>Entry Price</th>
-          <th>Profit Amount</th><th>Loss Amount</th><th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="tradesBody">
-        <tr id="newTradeRow">
-          <td><input id="tradeDate" type="datetime-local" aria-label="Trade date and time in Bangladesh time"></td>
-          <td><select id="tradeDirection" aria-label="Direction"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></td>
-          <td><select id="tradeLot" aria-label="Lot size"><option value="0.01">0.01</option><option value="0.02">0.02</option><option value="0.03">0.03</option></select></td>
-          <td><input id="tradeEntry" type="number" step="any" min="0" placeholder="Entry price"></td>
-          <td><input id="tradeProfit" type="number" step="any" min="0" placeholder="Profit"></td>
-          <td><input id="tradeLoss" type="number" step="any" min="0" placeholder="Loss"></td>
-          <td><button type="button" class="trade-action save-btn" id="saveTrade">Save</button></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="trades-note">Saved entries remain in this browser on this device. Use “Download Trades” to export all entries to a plain-text file for backup. Browser security does not allow a webpage to silently append to an arbitrary text file on your computer.</p>
-</section>
 
 <script>
 (function () {
