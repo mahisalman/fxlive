@@ -369,6 +369,201 @@ Part - 3
 -->
 
 
+
+<style>
+/* Trades Log */
+#trades-log { max-width: 1500px; margin: 38px auto; padding: 24px; font-family: "Segoe UI", Arial, sans-serif; color: #e8eef8; background: #101827; border: 1px solid #26364d; border-radius: 18px; box-shadow: 0 12px 35px rgba(0,0,0,.22); }
+#trades-log h2 { margin: 0 0 7px; text-align: left; font-size: 27px; color: #fff; }
+#trades-log .trades-subtitle { margin: 0 0 20px; color: #9fb0c8; font-size: 13px; }
+.trades-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.trades-toolbar button, .trade-action { border:0; border-radius:9px; padding:10px 15px; cursor:pointer; font-weight:700; color:#fff; background:#2563eb; }
+.trades-toolbar button:hover, .trade-action:hover { filter:brightness(1.12); }
+#downloadTrades { background:#0f9d70; }
+.trades-table-wrap { overflow-x:auto; border:1px solid #2b3b52; border-radius:12px; }
+#tradesTable { width:100%; min-width:950px; border-collapse:collapse; background:#152235; }
+#tradesTable th { background:#20324b; color:#dce8f8; font-size:13px; text-align:left; padding:13px 11px; white-space:nowrap; }
+#tradesTable td { padding:10px; border-top:1px solid #2b3b52; vertical-align:middle; }
+#tradesTable input, #tradesTable select { box-sizing:border-box; width:100%; min-width:105px; padding:10px 9px; border:1px solid #40536e; border-radius:7px; color:#f3f7ff; background:#0e1929; font:inherit; }
+#tradesTable input:focus, #tradesTable select:focus { outline:2px solid #3b82f6; border-color:#3b82f6; }
+#tradesTable input[type="datetime-local"] { min-width:205px; }
+#tradesTable .buy { color:#4ade80; font-weight:800; }
+#tradesTable .sell { color:#fb7185; font-weight:800; }
+#tradesTable .saved-row { background:#111e30; }
+#tradesTable .saved-row:nth-child(even) { background:#17263a; }
+#tradesTable .save-btn { background:#2563eb; }
+#tradesTable .edit-btn { background:#b7791f; }
+#tradesTable .delete-btn { background:#b42336; margin-left:5px; }
+#trades-log .trades-note { margin:13px 0 0; color:#9fb0c8; font-size:12px; line-height:1.5; }
+#trades-log .empty-state { padding:20px; text-align:center; color:#91a2ba; }
+@media(max-width:650px) { #trades-log { margin:20px 8px; padding:15px; } #trades-log h2 { font-size:23px; } }
+</style>
+
+<section id="trades-log">
+  <h2>📒 Trades Log</h2>
+  <p class="trades-subtitle">Record and manage your BUY / SELL trades. Time is displayed and stored in Bangladesh time (Asia/Dhaka, UTC+6).</p>
+  <div class="trades-toolbar">
+    <span id="tradeCount" aria-live="polite">0 saved trades</span>
+    <button type="button" id="downloadTrades">⬇ Download Trades (.txt)</button>
+  </div>
+  <div class="trades-table-wrap">
+    <table id="tradesTable">
+      <thead>
+        <tr>
+          <th>Date &amp; Time (BDT)</th><th>Direction</th><th>Lot</th><th>Entry Price</th>
+          <th>Profit Amount</th><th>Loss Amount</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="tradesBody">
+        <tr id="newTradeRow">
+          <td><input id="tradeDate" type="datetime-local" aria-label="Trade date and time in Bangladesh time"></td>
+          <td><select id="tradeDirection" aria-label="Direction"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></td>
+          <td><select id="tradeLot" aria-label="Lot size"><option value="0.01">0.01</option><option value="0.02">0.02</option><option value="0.03">0.03</option></select></td>
+          <td><input id="tradeEntry" type="number" step="any" min="0" placeholder="Entry price"></td>
+          <td><input id="tradeProfit" type="number" step="any" min="0" placeholder="Profit"></td>
+          <td><input id="tradeLoss" type="number" step="any" min="0" placeholder="Loss"></td>
+          <td><button type="button" class="trade-action save-btn" id="saveTrade">Save</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="trades-note">Saved entries remain in this browser on this device. Use “Download Trades” to export all entries to a plain-text file for backup. Browser security does not allow a webpage to silently append to an arbitrary text file on your computer.</p>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  const STORAGE_KEY = "xauusdTradesLog_v1";
+  const body = document.getElementById("tradesBody");
+  const newRow = document.getElementById("newTradeRow");
+  let trades = [];
+  let editingId = null;
+
+  function dhakaDateTimeValue(date) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(date).reduce((o, p) => (o[p.type] = p.value, o), {});
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }
+  function setDefaultDate() {
+    document.getElementById("tradeDate").value = dhakaDateTimeValue(new Date());
+  }
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    })[c]);
+  }
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); }
+    catch (e) { alert("Could not save trades in this browser. Check browser storage settings."); }
+  }
+  function clearForm() {
+    editingId = null;
+    document.getElementById("tradeDirection").value = "BUY";
+    document.getElementById("tradeLot").value = "0.01";
+    document.getElementById("tradeEntry").value = "";
+    document.getElementById("tradeProfit").value = "";
+    document.getElementById("tradeLoss").value = "";
+    setDefaultDate();
+    document.getElementById("saveTrade").textContent = "Save";
+  }
+  function render() {
+    body.querySelectorAll(".saved-row, .empty-state").forEach(el => el.remove());
+    trades.forEach(trade => {
+      const row = document.createElement("tr");
+      row.className = "saved-row";
+      row.innerHTML = `
+        <td>${escapeHtml(trade.date.replace("T", " "))}</td>
+        <td class="${trade.direction === "BUY" ? "buy" : "sell"}">${escapeHtml(trade.direction)}</td>
+        <td>${escapeHtml(trade.lot)}</td>
+        <td>${escapeHtml(trade.entry)}</td>
+        <td>${escapeHtml(trade.profit || "—")}</td>
+        <td>${escapeHtml(trade.loss || "—")}</td>
+        <td>
+          <button type="button" class="trade-action edit-btn" data-edit="${escapeHtml(trade.id)}">Edit</button>
+          <button type="button" class="trade-action delete-btn" data-delete="${escapeHtml(trade.id)}">Delete</button>
+        </td>`;
+      body.appendChild(row); // saved records appear below the blank entry row
+    });
+    document.getElementById("tradeCount").textContent = `${trades.length} saved trade${trades.length === 1 ? "" : "s"}`;
+  }
+  function loadTrade(trade) {
+    editingId = trade.id;
+    document.getElementById("tradeDate").value = trade.date;
+    document.getElementById("tradeDirection").value = trade.direction;
+    document.getElementById("tradeLot").value = trade.lot;
+    document.getElementById("tradeEntry").value = trade.entry;
+    document.getElementById("tradeProfit").value = trade.profit;
+    document.getElementById("tradeLoss").value = trade.loss;
+    document.getElementById("saveTrade").textContent = "Update";
+    document.getElementById("newTradeRow").scrollIntoView({behavior:"smooth", block:"center"});
+  }
+  document.getElementById("saveTrade").addEventListener("click", function () {
+    const date = document.getElementById("tradeDate").value;
+    const direction = document.getElementById("tradeDirection").value;
+    const lot = document.getElementById("tradeLot").value;
+    const entry = document.getElementById("tradeEntry").value.trim();
+    const profit = document.getElementById("tradeProfit").value.trim();
+    const loss = document.getElementById("tradeLoss").value.trim();
+    if (!date || !entry) { alert("Please select the date/time and enter the entry price."); return; }
+    if (!Number.isFinite(Number(entry)) || Number(entry) <= 0 ||
+        (profit && (!Number.isFinite(Number(profit)) || Number(profit) < 0)) ||
+        (loss && (!Number.isFinite(Number(loss)) || Number(loss) < 0))) {
+      alert("Enter valid positive entry price and non-negative profit/loss amounts."); return;
+    }
+    const record = { id: editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,7)),
+      date, direction, lot, entry, profit, loss };
+    if (editingId) {
+      const index = trades.findIndex(t => t.id === editingId);
+      if (index !== -1) trades[index] = record;
+    } else {
+      trades.unshift(record);
+    }
+    persist();
+    render();
+    clearForm();
+  });
+  body.addEventListener("click", function (event) {
+    const editButton = event.target.closest("[data-edit]");
+    const deleteButton = event.target.closest("[data-delete]");
+    if (editButton) {
+      const trade = trades.find(t => t.id === editButton.dataset.edit);
+      if (trade) loadTrade(trade);
+    }
+    if (deleteButton) {
+      const id = deleteButton.dataset.delete;
+      if (confirm("Delete this trade record?")) {
+        trades = trades.filter(t => t.id !== id);
+        persist(); render();
+        if (editingId === id) clearForm();
+      }
+    }
+  });
+  document.getElementById("downloadTrades").addEventListener("click", function () {
+    if (!trades.length) { alert("There are no saved trades to export yet."); return; }
+    const lines = [
+      "TRADES LOG",
+      "Timezone: Bangladesh Standard Time (Asia/Dhaka, UTC+6)",
+      "Date & Time\tDirection\tLot\tEntry Price\tProfit Amount\tLoss Amount",
+      ...trades.map(t => [t.date.replace("T", " "), t.direction, t.lot, t.entry, t.profit, t.loss]
+        .map(v => String(v ?? "").replace(/[\t\r\n]/g, " ")).join("\t"))
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "Trades_Log.txt"; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (Array.isArray(stored)) trades = stored;
+  } catch (e) { trades = []; }
+  setDefaultDate();
+  render();
+})();
+</script>
+
 </body>
 </html>
 
